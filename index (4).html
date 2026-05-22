@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Hobby Book</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        /* Kamera dan Preview */
+        .camera-box {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        video, canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        canvas {
+            display: none;
+        }
+
+        /* Form Input */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        input {
+            padding: 10px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: #3b82f6;
+        }
+
+        /* Tombol */
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-capture {
+            background-color: #3b82f6;
+            color: white;
+        }
+
+        .btn-capture:hover {
+            background-color: #2563eb;
+        }
+
+        .btn-submit {
+            background-color: #10b981;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover {
+            background-color: #059669;
+        }
+
+        /* Hasil Desain Kartu / Buku */
+        .book-page {
+            display: none;
+            width: 100%;
+            max-width: 400px;
+            background: #fff;
+            border-left: 15px solid #2c3e50; /* Efek spine/punggungan buku */
+            padding: 25px;
+            border-radius: 4px 15px 15px 4px;
+            box-shadow: 5px 5px 20px rgba(0,0,0,0.15);
+            margin-top: 30px;
+            text-align: center;
+            background-image: linear-gradient(to right, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0) 5%);
+        }
+
+        .book-photo {
+            width: 180px;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 5px solid #2c3e50;
+            margin: 0 auto 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .book-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .book-hobby-label {
+            font-size: 12px;
+            color: #a0aec0;
+            text-transform: uppercase;
+            margin-top: 15px;
+            letter-spacing: 2px;
+        }
+
+        .book-hobby {
+            font-size: 18px;
+            color: #4a5568;
+            font-style: italic;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📖 Creator Buku Biodata Digital</h1>
+
+    <div class="container">
+        <!-- Area Kamera -->
+        <div class="camera-box">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <button class="btn-capture" id="captureBtn">📸 Ambil Foto</button>
+        <button class="btn-capture" id="retakeBtn" style="display: none; background-color: #ef4444;">🔄 Foto Ulang</button>
+
+        <!-- Input Data -->
+        <div class="form-group">
+            <label for="nameInput">Nama Lengkap:</label>
+            <input type="text" id="nameInput" placeholder="Masukkan nama...">
+        </div>
+
+        <div class="form-group">
+            <label for="hobbyInput">Hobi:</label>
+            <input type="text" id="hobbyInput" placeholder="Masukkan hobi...">
+        </div>
+
+        <button class="btn-submit" id="generateBtn">Buat Halaman Buku</button>
+    </div>
+
+    <!-- Tampilan Hasil Desain Buku -->
+    <div class="book-page" id="bookPage">
+        <img src="" alt="Foto Profil" class="book-photo" id="outputPhoto">
+        <div class="book-name" id="outputName">Nama Orang</div>
+        <div class="divider" style="height: 2px; background: #e2e8f0; width: 60%; margin: 15px auto;"></div>
+        <div class="book-hobby-label">Hobi Utama</div>
+        <div class="book-hobby" id="outputHobby">Membaca Buku</div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('captureBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const generateBtn = document.getElementById('generateBtn');
+        const bookPage = document.getElementById('bookPage');
+
+        let streamData = null;
+        let capturedImage = null;
+
+        // Nyalakan Kamera otomatis saat halaman dibuka
+        async function initCamera() {
+            try {
+                streamData = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+                video.srcObject = streamData;
+            } catch (err) {
+                alert("Gagal mengakses kamera. Pastikan kamu memberikan izin akses kamera ya!");
+                console.error(err);
+            }
+        }
+
+        // Fungsi Ambil Foto
+        captureBtn.addEventListener('click', () => {
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // Menggambar frame video ke canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            capturedImage = canvas.toDataURL('image/png');
+            
+            // Sembunyikan video, tampilkan canvas hasil foto
+            video.style.display = 'none';
+            canvas.style.display = 'block';
+            captureBtn.style.display = 'none';
+            retakeBtn.style.display = 'block';
+        });
+
+        // Fungsi Foto Ulang
+        retakeBtn.addEventListener('click', () => {
+            video.style.display = 'block';
+            canvas.style.display = 'none';
+            captureBtn.style.display = 'block';
+            retakeBtn.style.display = 'none';
+            capturedImage = null;
+        });
+
+        // Fungsi Generate Halaman Buku
+        generateBtn.addEventListener('click', () => {
+            const name = document.getElementById('nameInput').value.trim();
+            const hobby = document.getElementById('hobbyInput').value.trim();
+
+            if (!capturedImage) {
+                alert("Yuk, ambil foto terlebih dahulu!");
+                return;
+            }
+            if (name === "" || hobby === "") {
+                alert("Nama dan Hobi jangan dikosongkan ya!");
+                return;
+            }
+
+            // Masukkan data ke dalam elemen desain buku
+            document.getElementById('outputPhoto').src = capturedImage;
+            document.getElementById('outputName').innerText = name;
+            document.getElementById('outputHobby').innerText = hobby;
+
+            // Tampilkan halaman buku ke layar
+            bookPage.style.display = 'block';
+            
+            // Otomatis scroll ke tampilan buku agar langsung terlihat
+            bookPage.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Jalankan kamera saat load
+        initCamera();
+    </script>
+</body>
+</html>
